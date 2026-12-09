@@ -13,11 +13,13 @@ use SilverStripe\Core\Config\Config;
 use SilverStripe\Core\Config\Configurable;
 use SilverStripe\Core\Extensible;
 use SilverStripe\Core\Injector\Injectable;
+use SilverStripe\Core\Injector\Injector;
 use SilverStripe\Model\ArrayData;
 use SilverStripe\Model\List\ArrayList;
 use SilverStripe\ORM\FieldType\DBDatetime;
 use SilverStripe\ORM\FieldType\DBHTMLText;
 use SilverStripe\SiteConfig\SiteConfig;
+use SilverStripe\View\TemplateEngine;
 
 /**
  * Finds orders that are due a review invitation, sends the (tokenised) invitation email, and later a
@@ -221,7 +223,8 @@ class ReviewInvitationService
      */
     public function renderEmail(ReviewInvitation $invitation, bool $isReminder = false): DBHTMLText
     {
-        return $this->emailData($invitation, $isReminder)->renderWith('SilverShop\\Reviews\\Email\\ReviewInvitationEmail');
+        return $this->emailData($invitation, $isReminder)
+            ->renderWith($this->htmlTemplate('SilverShop\\Reviews\\Email\\ReviewInvitationEmail'));
     }
 
     protected function emailData(ReviewInvitation $invitation, bool $isReminder): ArrayData
@@ -273,7 +276,7 @@ class ReviewInvitationService
             : _t(self::class . '.Subject', 'How was your order from {shop}?', ['shop' => $this->senderName()]);
 
         return Email::create()
-            ->setHTMLTemplate('SilverShop\\Reviews\\Email\\ReviewInvitationEmail')
+            ->setHTMLTemplate($this->htmlTemplate('SilverShop\\Reviews\\Email\\ReviewInvitationEmail'))
             ->setPlainTemplate('SilverShop\\Reviews\\Email\\ReviewInvitationEmailPlain')
             ->setData($data)
             ->setTo($order->getLatestEmail())
@@ -323,5 +326,16 @@ class ReviewInvitationService
         }
 
         return (string) ($siteConfig ? $siteConfig->Title : '');
+    }
+
+    /**
+     * Core's shared email shell (header and footer of every shop email) when silvershop/core provides it (6.2+),
+     * else the standalone layout of the same email.
+     */
+    private function htmlTemplate(string $template): string
+    {
+        $shell = Injector::inst()->create(TemplateEngine::class)->hasTemplate('SilverShop\\Includes\\OrderEmailHeader');
+
+        return $shell ? $template : $template . 'Standalone';
     }
 }
