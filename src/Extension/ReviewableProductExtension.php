@@ -123,6 +123,7 @@ class ReviewableProductExtension extends ReviewableExtension
 
     /**
      * Has this member (or email) bought this product in a placed order? Used to flag verified reviews.
+     * Only pass an email address that is known to be the customer's: one that a visitor typed proves nothing.
      * Needs silvershop/core's Order; this extension is only attached when core is present.
      */
     public function reviewerHasPurchased(?Member $member, ?string $email = null): bool
@@ -134,7 +135,7 @@ class ReviewableProductExtension extends ReviewableExtension
         if ($member && $member->exists()) {
             $orders = $orders->filter('MemberID', $member->ID);
         } elseif ($email) {
-            $orders = $orders->filter('LatestEmail', $email);
+            $orders = $orders->filterAny(['Email' => $email, 'Member.Email' => $email]);
         } else {
             return false;
         }

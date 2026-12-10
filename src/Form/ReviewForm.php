@@ -164,7 +164,8 @@ class ReviewForm extends Form
         $review->AuthorName = $member ? $member->getName() : trim((string) ($data['AuthorName'] ?? ''));
         $review->AuthorEmail = $authorEmail;
         $review->Approved = !$moderation;
-        $review->Verified = ReviewPolicy::hasPurchased($this->subject, $member, $authorEmail ?: null);
+        // The address a guest typed is no proof of a purchase: those are verified through the invitation email
+        $review->Verified = ReviewPolicy::hasPurchased($this->subject, $member);
         // the subject comes from the server side, whatever the request carries
         $review->SubjectID = (int) $this->subject->ID;
         $review->SubjectClass = $this->subject->ClassName;

@@ -217,7 +217,8 @@ class ProductReviewControllerExtension extends Extension
         $review->AuthorName = $authorName;
         $review->AuthorEmail = $authorEmail;
         $review->Approved = !$moderation;
-        $review->Verified = $product->reviewerHasPurchased($member, $authorEmail ?: null);
+        // The address a guest typed is no proof of a purchase: those are verified through the invitation email
+        $review->Verified = $product->reviewerHasPurchased($member);
         $review->SubjectID = $product->ID;
         $review->SubjectClass = $product->ClassName;
         if ($member) {
